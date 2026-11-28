@@ -6,7 +6,8 @@ import { useNotificationStore } from '@/stores/notificationStore.js'
 import { useDevelopmentTools } from '@/dev/useDevelopmentTools.js'
 import TransactionOverview from '@/components/common/TransactionOverview.vue'
 import QrLabel from '@/components/qrcode/QrLabel.vue'
-import { normalizeInventoryNumber } from '@/utils/inventoryNumber.js'
+import QrScannerDialog from '@/components/scanner/QrScannerDialog.vue'
+import { formatInventoryNumber, normalizeInventoryNumber } from '@/utils/inventoryNumber.js'
 
 const auth = useAuthStore()
 const notifications = useNotificationStore()
@@ -29,6 +30,17 @@ const labelNumber = computed(() => normalizeInventoryNumber(labelInput.value))
 const labelRules = [
   (value) => !!normalizeInventoryNumber(value) || 'Die Inventarnummer hat 8 Ziffern.',
 ]
+
+
+// QR-Scanner testen: Dialog öffnen, nach dem ersten Treffer schließen und Ergebnis anzeigen.
+const scannerOpen = ref(false)
+const lastScan = ref(null)
+
+/** Übernimmt das Scan-Ergebnis und schließt den Dialog. */
+function onScanDetected(result) {
+  lastScan.value = result
+  scannerOpen.value = false
+}
 
 /** Stellt drei Meldungen an; die unmittelbar doppelte erste Meldung wird unterdrückt. */
 function testQueue() {
@@ -154,6 +166,28 @@ function testAction() {
             class="mb-4"
           />
           <QrLabel v-if="labelNumber" :inventory-number="labelNumber" />
+        </v-card-text>
+      </v-card>
+    </v-col>
+
+    <v-col cols="12" lg="6">
+      <v-card variant="outlined">
+        <v-card-text>
+          <h2 class="text-h6 mb-3">QR-Scanner testen</h2>
+          <v-btn
+            color="primary"
+            prepend-icon="mdi-qrcode-scan"
+            class="mb-4"
+            @click="scannerOpen = true"
+          >
+            Scanner öffnen
+          </v-btn>
+          <p v-if="lastScan" aria-live="polite">
+            Erkannt: <strong>{{ formatInventoryNumber(lastScan.inventoryNumber) }}</strong>
+            ({{ lastScan.source === 'camera' ? 'per Kamera' : 'per Hand' }})
+          </p>
+          <p v-else class="text-body-2 text-medium-emphasis">Noch nichts gescannt.</p>
+          <QrScannerDialog v-model="scannerOpen" @detected="onScanDetected" />
         </v-card-text>
       </v-card>
     </v-col>
