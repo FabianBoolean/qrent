@@ -54,6 +54,9 @@ npm run preview
 - `src/utils/equipmentFilters.js`: lokale Such- und Filterlogik.
 - `src/utils/inventoryNumber.js`: gemeinsame Regeln für Inventarnummern (Prüfung, Schreibweise).
 - `src/components/qrcode/QrLabel.vue`: QR-Etikett mit Logo, QR-Code, Inventarnummer und PNG-Download.
+- `src/utils/qrScanner.js`: Doppeltreffer-Filter und deutsche Texte für Kamerafehler.
+- `src/components/scanner/QrScanner.vue`: Kamerabild mit Zielrahmen und Hand-Eingabe.
+- `src/components/scanner/QrScannerDialog.vue`: legt den Scanner als Dialog über die Seite.
 - `src/views/DevelopmentView.vue`: Diagnose und isolierte UI-Vorschau, nur im DEV-Modus.
 - `src/dev/useDevelopmentTools.js`: lokaler Vorschauzustand und lesender Session-Test.
 - `src/components/layout/AppHeader.vue`: Benutzeranzeige, Benutzermenü und mobiler Drawer.
@@ -369,6 +372,26 @@ Verwendet wird das Paket `qrcode`.
   wäre dort zu klein, und seine Eckquadrate könnten den Scanner stören.
 - Die Komponente ist derzeit nur auf `/dev` im Bereich „QR-Etikett erzeugen“
   eingebunden und daher nicht im Produktions-Build enthalten.
+
+## QR-Scanner
+
+`QrScanner.vue` liest QR-Codes über die Kamera und meldet gültige Inventarnummern
+mit dem Event `detected` (`{ inventoryNumber, source }`, `source` ist `camera`
+oder `manual`). Die Komponente ruft keine API auf; was nach dem Scan passiert,
+entscheidet die jeweilige Seite. Verwendet wird das Paket `vue-qrcode-reader`.
+
+- Derselbe Code wird innerhalb von 2 Sekunden nur einmal gemeldet.
+- QR-Codes ohne gültige Inventarnummer ergeben einen Hinweis, keinen Fehler.
+- Hand-Eingabe als Ausweichweg, mit oder ohne Leerzeichen; funktioniert auch
+  mit USB-Handscannern.
+- Die Erkennungsdatei (ZXing-WASM) wird aus dem eigenen Build geladen statt von
+  einem fremden CDN.
+- `QrScannerDialog.vue` zeigt den Scanner am Handy im Vollbild, am Laptop als
+  Fenster. Beim Schließen wird die Kamera sofort freigegeben.
+- Die Kamera ist nur über HTTPS oder `localhost` verfügbar. Ein Test am Handy
+  über die LAN-Adresse des Dev-Servers funktioniert deshalb nicht.
+- Die Zurück-Taste am Handy schließt den Dialog noch nicht, sie verlässt die Seite.
+- Derzeit nur auf `/dev` im Bereich „QR-Scanner testen“ eingebunden.
 
 ## Development-Seite
 
